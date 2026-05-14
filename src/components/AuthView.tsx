@@ -157,6 +157,7 @@ export default function AuthView({ onBack }: AuthViewProps) {
                   placeholder="닉네임"
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
+                  maxLength={50}
                   className="w-full bg-white/50 border border-brand-light/50 rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand/30 transition-all font-medium"
                   required={!isLogin}
                 />

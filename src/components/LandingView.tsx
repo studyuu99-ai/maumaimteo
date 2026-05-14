@@ -12,20 +12,25 @@ interface LandingViewProps {
 export default function LandingView({ onComplete }: LandingViewProps) {
   const [error, setError] = React.useState<string | null>(null);
   const [showAuth, setShowAuth] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
 
   const handleGoogleStart = async () => {
     try {
+      setLoading(true);
       setError(null);
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
     } catch (error: any) {
       console.error("Google Sign in failed", error);
-      setError("Google 로그인에 실패했습니다. 다시 시도해주세요.");
+      setError("Google 로그인에 실패했습니다. " + (error.message || "다시 시도해주세요."));
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleAnonymousStart = async () => {
     try {
+      setLoading(true);
       setError(null);
       await signInAnonymously(auth);
     } catch (error: any) {
@@ -33,8 +38,10 @@ export default function LandingView({ onComplete }: LandingViewProps) {
       if (error.code === 'auth/admin-restricted-operation') {
         setError("익명 로그인이 Firebase 콘솔에서 비활성화되어 있습니다. [Authentication] -> [Sign-in method]에서 '익명 로그인'을 활성화해주세요.");
       } else {
-        setError("잠시 후 다시 시도해주세요 (" + error.message + ")");
+        setError("잠시 후 다시 시도해주세요 (" + (error.message || "알 수 없는 오류") + ")");
       }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -84,17 +91,25 @@ export default function LandingView({ onComplete }: LandingViewProps) {
             whileHover={{ scale: 1.02, y: -2 }}
             whileTap={{ scale: 0.98 }}
             onClick={handleGoogleStart}
-            className="w-full bg-brand text-white py-5 rounded-3xl font-bold shadow-2xl shadow-brand/20 flex items-center justify-center gap-2 text-lg"
+            disabled={loading}
+            className="w-full bg-brand text-white py-5 rounded-3xl font-bold shadow-2xl shadow-brand/20 flex items-center justify-center gap-2 text-lg disabled:opacity-50"
           >
-            <Sparkles size={20} />
-            Google로 시작하기
+            {loading ? (
+              <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <>
+                <Sparkles size={20} />
+                Google로 시작하기
+              </>
+            )}
           </motion.button>
           
           <motion.button
             whileHover={{ scale: 1.02, y: -2 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setShowAuth(true)}
-            className="w-full bg-white text-brand py-5 rounded-3xl font-bold shadow-xl shadow-brand/10 border border-brand-light flex items-center justify-center gap-2 text-lg"
+            disabled={loading}
+            className="w-full bg-white text-brand py-5 rounded-3xl font-bold shadow-xl shadow-brand/10 border border-brand-light flex items-center justify-center gap-2 text-lg disabled:opacity-50"
           >
             <Mail size={20} />
             이메일로 시작하기
@@ -102,7 +117,8 @@ export default function LandingView({ onComplete }: LandingViewProps) {
 
           <button 
             onClick={handleAnonymousStart}
-            className="w-full text-text-label text-sm font-bold opacity-70 hover:opacity-100 transition-opacity"
+            disabled={loading}
+            className="w-full text-text-label text-sm font-bold opacity-70 hover:opacity-100 transition-opacity disabled:opacity-30"
           >
             익명으로 둘러보기
           </button>

@@ -41,35 +41,42 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        setCurrentUser(user);
-        // Fetch profile
-        const userDoc = doc(db, 'users', user.uid);
-        try {
-          const userSnap = await getDoc(userDoc);
-          if (userSnap.exists()) {
-            setProfile(userSnap.data() as UserProfile);
-          } else {
-            // New User
-            const newProfile: UserProfile = {
-              uid: user.uid,
-              nickname: '익명의 친구',
-              level: 1,
-              points: 0,
-              createdAt: new Date().toISOString()
-            };
-            await setDoc(userDoc, newProfile);
-            setProfile(newProfile);
+      try {
+        if (user) {
+          setCurrentUser(user);
+          // Fetch profile
+          const userDoc = doc(db, 'users', user.uid);
+          try {
+            const userSnap = await getDoc(userDoc);
+            if (userSnap.exists()) {
+              setProfile(userSnap.data() as UserProfile);
+            } else {
+              // New User
+              const newProfile: UserProfile = {
+                uid: user.uid,
+                nickname: user.displayName || '익명의 친구',
+                level: 1,
+                points: 0,
+                createdAt: new Date().toISOString()
+              };
+              await setDoc(userDoc, newProfile);
+              setProfile(newProfile);
+            }
+          } catch (error) {
+            // If it's a new user, maybe rules haven't propagated or there's a permission issue
+            console.error('Profile sync error:', error);
+            handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
           }
-        } catch (error) {
-          handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+        } else {
+          setCurrentUser(null);
+          setProfile(null);
+          setActiveView('home');
         }
-      } else {
-        setCurrentUser(null);
-        setProfile(null);
-        setActiveView('home');
+      } catch (err) {
+        console.error('Auth state change error:', err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
@@ -97,7 +104,7 @@ export default function App() {
   const renderView = () => {
     switch (activeView) {
       case 'home': return <HomeView setView={setActiveView} profile={profile} isGuest={isGuest} />;
-      case 'chat': return <ChatView setView={setActiveView} profile={profile} />;
+      case 'chat': return <ChatView setView={setActiveView} profile={profile} isGuest={isGuest} />;
       case 'diary': return <DiaryView isGuest={isGuest} />;
       case 'pet': return <PetView isGuest={isGuest} />;
       case 'counsel': return <CounselView />;

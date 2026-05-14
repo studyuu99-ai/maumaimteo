@@ -11,9 +11,10 @@ import ReactMarkdown from 'react-markdown';
 interface ChatViewProps {
   setView: (view: ViewType) => void;
   profile: UserProfile | null;
+  isGuest?: boolean;
 }
 
-export default function ChatView({ setView, profile }: ChatViewProps) {
+export default function ChatView({ setView, profile, isGuest }: ChatViewProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -124,6 +125,12 @@ export default function ChatView({ setView, profile }: ChatViewProps) {
         ref={scrollRef}
         className="flex-1 overflow-y-auto space-y-6 px-1 scrollbar-none pb-10"
       >
+        {isGuest && (
+          <div className="bg-brand-light/30 border border-brand/20 p-3 rounded-2xl flex items-center gap-2 mb-4">
+            <Sparkles className="text-brand shrink-0" size={14} />
+            <p className="text-[10px] text-brand-dark font-medium">익명 대화는 로그아웃 시 삭제될 수 있습니다. 기록을 보관하려면 로그인해 주세요.</p>
+          </div>
+        )}
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center px-8">
             <div className="w-24 h-24 bg-brand-light/30 rounded-[3rem] flex items-center justify-center mb-6 relative">
